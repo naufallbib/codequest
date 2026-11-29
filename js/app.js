@@ -1,4 +1,4 @@
-/* CodeQuest â€” UI, level flow, animasi, modal, dan pemilihan bahasa. */
+/* CodeQuest — UI, level flow, animasi, modal, dan pemilihan bahasa. */
 (function () {
   const CQ = window.CQ;
   const LEVELS = window.LEVELS || [];
@@ -330,13 +330,13 @@
 
     resetVisual(level);
     setStatus("Siap dijalankan", "");
-    setOutput('<p class="output-muted">Tekan â€œJalankanâ€ untuk melihat robot bergerak.</p>', "");
+    setOutput('<p class="output-muted">Tekan “Jalankan” untuk melihat robot bergerak.</p>', "");
     setRunning(false);
     updateHintBadge();
     renderRail();
     updateChrome();
     closeModal();
-    document.title = "Level " + level.id + " Â· " + level.title + " â€” CodeQuest";
+    document.title = "Level " + level.id + " · " + level.title + " — CodeQuest";
   }
 
   function updateHintBadge() {
@@ -630,7 +630,7 @@
       "</p></section>" +
       "</div>";
     openModal(
-      modalShell("Materi: " + level.concept, "Level " + level.id + " Â· " + level.title + " Â· " + lang.name, body, '<button class="btn btn-primary" type="button" data-close="1">Siap, ayo coba</button>'),
+      modalShell("Materi: " + level.concept, "Level " + level.id + " · " + level.title + " · " + lang.name, body, '<button class="btn btn-primary" type="button" data-close="1">Siap, ayo coba</button>'),
       function (card) {
         card.classList.add("modal-wide");
       }
@@ -670,7 +670,7 @@
     function mount(card) {
       card.innerHTML = modalShell(
         "Petunjuk bertahap",
-        "Level " + level.id + " Â· " + level.title,
+        "Level " + level.id + " · " + level.title,
         '<p class="modal-lead">Buka satu per satu. Petunjuk pertama hanya memberi arah, yang terakhir berisi penjelasan solusi.</p><div class="hint-list">' +
           renderHints() +
           "</div>",
@@ -700,7 +700,7 @@
       { code: s.print('"halo"'), desc: "Menulis pesan ke panel output untuk membantu debugging." }
     ];
     const body =
-      '<p class="modal-lead">Ini â€œkamus perintahâ€ versi ' +
+      '<p class="modal-lead">Ini “kamus perintah” versi ' +
       escapeHTML(lang.name) +
       ". Klik sisipkan untuk menaruhnya di posisi kursor.</p>" +
       '<div class="api-list">' +
@@ -802,13 +802,13 @@
     const body =
       '<div class="about-grid">' +
       "<section><h3>Arsitektur</h3><ul>" +
-      "<li><code>js/data/levels.js</code> â€” peta, materi, hint, ringkasan.</li>" +
-      "<li><code>js/lang/languages.js</code> â€” 12 paket bahasa, sintaks, contoh kode, dan poin materi.</li>" +
-      "<li><code>js/lang/compiler.js</code> â€” penerjemah subset bahasa ke JavaScript.</li>" +
-      "<li><code>js/sandbox.js</code> â€” Web Worker, validasi, timeout, simulator gerak.</li>" +
-      "<li><code>js/progress.js</code> â€” bintang, kode, level terbuka per bahasa.</li>" +
-      "<li><code>js/app.js</code> â€” render UI, animasi, modal, alur level.</li>" +
-      "</ul><p>Alur: editor â†’ terjemah ke JavaScript â†’ validasi â†’ worker â†’ hasil langkah â†’ animasi grid â†’ simpan progres.</p></section>" +
+      "<li><code>js/data/levels.js</code> — peta, materi, hint, ringkasan.</li>" +
+      "<li><code>js/lang/languages.js</code> — 12 paket bahasa, sintaks, contoh kode, dan poin materi.</li>" +
+      "<li><code>js/lang/compiler.js</code> — penerjemah subset bahasa ke JavaScript.</li>" +
+      "<li><code>js/sandbox.js</code> — Web Worker, validasi, timeout, simulator gerak.</li>" +
+      "<li><code>js/progress.js</code> — bintang, kode, level terbuka per bahasa.</li>" +
+      "<li><code>js/app.js</code> — render UI, animasi, modal, alur level.</li>" +
+      "</ul><p>Alur: editor → terjemah ke JavaScript → validasi → worker → hasil langkah → animasi grid → simpan progres.</p></section>" +
       "<section><h3>Keamanan eksekusi</h3><ul>" +
       "<li>Kode berjalan di Web Worker terpisah, tanpa akses DOM halaman.</li>" +
       "<li>Worker dihentikan paksa setelah 2,5 detik.</li>" +
@@ -848,7 +848,7 @@
       "</p></div>" +
       '<div class="success-actions">' +
       (isLast
-        ? '<button class="btn btn-primary" type="button" data-close="1">Selesai â€” semua level tamat!</button>'
+        ? '<button class="btn btn-primary" type="button" data-close="1">Selesai — semua level tamat!</button>'
         : '<button class="btn btn-primary" type="button" data-next="1">Lanjut ke level ' + (level.id + 1) + "</button>") +
       '<button class="btn btn-ghost" type="button" data-close="1">Tetap di level ini</button>' +
       "</div>";
