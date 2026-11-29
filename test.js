@@ -51,7 +51,7 @@ function simulate(level, code) {
     console: { log() {} }
   };
   try {
-    vm.runInNewContext(code, ctx, { timeout: 1000 });
+    vm.runInNewContext('"use strict";\n' + code, ctx, { timeout: 1000 });
   } catch (err) {
     return { error: err.message, collected, pos, goal, moves };
   }

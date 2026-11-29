@@ -104,6 +104,12 @@
       .join(", ");
   }
 
+  /* Python/Lua/Ruby tidak perlu deklarasi variabel, JavaScript strict butuh.
+     Ubah "arah = ..." menjadi "var arah = ..." (bukan ==, +=, a.b =, a[i] =). */
+  function declare(code) {
+    return code.replace(/^(\s*)([A-Za-z_$][\w$]*)\s*=(?![=>])/, "$1var $2 =");
+  }
+
   function semicolon(line) {
     const text = line.trim();
     if (!text) return line;
@@ -192,7 +198,7 @@
         stack.push(indent);
         return;
       }
-      out.push(semicolon(pythonLine(text)));
+      out.push(semicolon(declare(pythonLine(text))));
     });
 
     while (stack.length) {
@@ -262,7 +268,7 @@
           out.push("let " + match[1] + " = " + luaExpr(match[2]) + ";");
           return;
         }
-        out.push(semicolon(luaExpr(code)));
+        out.push(semicolon(declare(luaExpr(code))));
         return;
       }
 
@@ -300,7 +306,7 @@
         out.push("for (let " + (match[2] || "__i") + " = 0; " + (match[2] || "__i") + " < " + rubyExpr(match[1]) + "; " + (match[2] || "__i") + "++) {");
         return;
       }
-      out.push(semicolon(rubyExpr(code)));
+      out.push(semicolon(declare(rubyExpr(code))));
     });
 
     return out.join("\n");
