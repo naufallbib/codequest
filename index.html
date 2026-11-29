@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#f6f3ea" />
-  <meta name="description" content="CodeQuest — game belajar dasar pemrograman JavaScript lewat petualangan robot. Gratis, tanpa instalasi." />
+  <meta name="description" content="CodeQuest — game belajar dasar pemrograman dalam 12 bahasa lewat petualangan robot. Gratis, tanpa instalasi." />
   <title>CodeQuest — Belajar Coding Sambil Bermain</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230f9d8a'/%3E%3Cpath d='M11 9l-5 7 5 7M21 9l5 7-5 7' fill='none' stroke='white' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
   <link rel="stylesheet" href="styles.css" />
@@ -22,13 +22,14 @@
     </a>
 
     <div class="topbar-right">
-      <label class="lang-picker">
-        <span>Bahasa</span>
-        <select id="langSelect" aria-label="Pilih bahasa pemrograman">
-          <option value="javascript">JavaScript</option>
-          <option value="python" disabled>Python (segera)</option>
-        </select>
-      </label>
+      <button class="lang-picker" id="langPicker" type="button" aria-label="Ganti bahasa pemrograman">
+        <span class="lang-badge" id="langBadge">JS</span>
+        <span class="lang-picker-copy">
+          <small>Bahasa</small>
+          <strong id="langName">JavaScript</strong>
+        </span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+      </button>
       <div class="star-meter" title="Total bintang">
         <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8-6.2-3.2-6.2 3.2L7 14.2l-5-4.9 6.9-1Z"/></svg>
         <strong id="starTotal">0</strong><span>/ 18</span>
@@ -82,7 +83,7 @@
           <div class="editor-head">
             <div class="editor-file">
               <span class="file-dot"></span>
-              <span class="mono">robot.js</span>
+              <span class="mono" id="editorFile">robot.js</span>
             </div>
             <div class="editor-actions">
               <button class="icon-text-btn" id="openApi" type="button" title="Daftar perintah">
@@ -114,7 +115,7 @@
           </div>
         </div>
 
-        <div class="panel stage-panel">
+        <div class="panel stage-panel" id="stagePanel" data-biome="lab">
           <div class="stage-head">
             <div>
               <p class="eyebrow">Lab robot</p>
@@ -149,6 +150,8 @@
   <div class="toast-root" id="toastRoot" aria-live="polite"></div>
 
   <script src="js/data/levels.js"></script>
+  <script src="js/lang/languages.js"></script>
+  <script src="js/lang/compiler.js"></script>
   <script src="js/progress.js"></script>
   <script src="js/sandbox.js"></script>
   <script src="js/app.js"></script>

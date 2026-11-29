@@ -1,7 +1,9 @@
-/* Cek cepat: semua peta valid dan contoh solusi benar-benar menyelesaikan level.
+/* Cek cepat: peta valid, semua solusi 12 bahasa benar-benar menyelesaikan level.
    Jalankan: node test.js */
 const vm = require("vm");
 const levels = require("./js/data/levels.js");
+const LANGUAGES = require("./js/lang/languages.js");
+const compiler = require("./js/lang/compiler.js");
 
 let failures = 0;
 
@@ -36,6 +38,7 @@ function simulate(level, code) {
       if (isWall(nr, nc)) throw new Error("menabrak dinding");
       pos = { r: nr, c: nc };
       moves += 1;
+      if (moves > 250) throw new Error("terlalu banyak langkah");
       if (gems.has(nr + "," + nc)) collected.add(nr + "," + nc);
     },
     bisaLewat(dir) {
@@ -55,6 +58,19 @@ function simulate(level, code) {
   return { collected, pos, goal, moves };
 }
 
+function compiles(level, lang, source) {
+  try {
+    new vm.Script(compiler.compile(source, lang.id), { timeout: 1000 });
+    return true;
+  } catch (err) {
+    return err.message;
+  }
+}
+
+function totalGems(level) {
+  return level.map.join("").split("*").length - 1;
+}
+
 const ids = new Set();
 levels.forEach((level, index) => {
   if (level.id !== index + 1) fail("id level tidak berurutan di " + level.title);
@@ -66,30 +82,56 @@ levels.forEach((level, index) => {
   const joined = level.map.join("");
   if ((joined.match(/S/g) || []).length !== 1) fail("harus ada tepat satu S: " + level.title);
   if ((joined.match(/G/g) || []).length !== 1) fail("harus ada tepat satu G: " + level.title);
-  if (!level.material || !level.material.intro || !level.material.analogy || !level.material.code) {
+  if (!level.material || !level.material.intro || !level.material.analogy) {
     fail("materi tidak lengkap: " + level.title);
   }
   if (!Array.isArray(level.hints) || level.hints.length !== 3) fail("hint harus 3: " + level.title);
   if (!level.summary) fail("ringkasan kosong: " + level.title);
-
-  const result = simulate(level, level.solution);
-  if (result.error) {
-    fail("solusi error di level " + level.id + ": " + result.error);
-  } else if (!result.pos || result.pos.r !== result.goal.r || result.pos.c !== result.goal.c) {
-    fail("solusi tidak sampai tujuan di level " + level.id);
-  } else if (result.collected.size !== (joined.match(/\*/g) || []).length) {
-    fail("solusi melewatkan permata di level " + level.id);
-  } else {
-    console.log("OK level " + level.id + " — " + level.title + " (" + result.moves + " langkah, " + result.collected.size + " permata)");
-  }
+  if (!level.biome) fail("biome kosong: " + level.title);
 });
 
-const debugLevel = levels[5];
-const broken = simulate(debugLevel, debugLevel.starter);
-if (!broken.error) fail("starter level debugging seharusnya belum berhasil");
+if (LANGUAGES.list.length < 12) fail("jumlah bahasa kurang dari 12");
+if (new Set(LANGUAGES.list.map((l) => l.id)).size !== LANGUAGES.list.length) fail("id bahasa duplikat");
+
+LANGUAGES.list.forEach((lang) => {
+  let ok = 0;
+  levels.forEach((level) => {
+    const source = LANGUAGES.solution(lang.id, level.id);
+    const compiled = compiler.compile(source, lang.id);
+    const result = simulate(level, compiled);
+    if (result.error) {
+      fail(lang.name + " level " + level.id + " error: " + result.error);
+      return;
+    }
+    if (!result.pos || result.pos.r !== result.goal.r || result.pos.c !== result.goal.c) {
+      fail(lang.name + " level " + level.id + " tidak sampai tujuan");
+      return;
+    }
+    if (result.collected.size !== totalGems(level)) {
+      fail(lang.name + " level " + level.id + " melewatkan permata");
+      return;
+    }
+    ok += 1;
+
+    const starter = LANGUAGES.starter(lang.id, level.id);
+    const starterSyntax = compiles(level, lang, starter);
+    if (starterSyntax !== true) fail(lang.name + " starter level " + level.id + " tidak valid: " + starterSyntax);
+    const broken = simulate(level, compiler.compile(starter, lang.id));
+    if (!broken.error && broken.pos && broken.pos.r === broken.goal.r && broken.pos.c === broken.goal.c) {
+      fail(lang.name + " starter level " + level.id + " sudah berhasil, harusnya belum");
+    }
+
+    const materialCode = LANGUAGES.materialCode(lang.id, level.id);
+    const materialSyntax = compiles(level, lang, materialCode);
+    if (materialSyntax !== true) fail(lang.name + " contoh materi level " + level.id + " tidak valid: " + materialSyntax);
+    const points = LANGUAGES.materialPoints(lang.id, level.id);
+    if (!Array.isArray(points) || points.length < 4) fail(lang.name + " poin materi level " + level.id + " kurang");
+  });
+  if (ok === levels.length) console.log("OK " + lang.name.padEnd(12) + " — 6 level lolos");
+});
 
 if (failures) {
   console.error("\n" + failures + " masalah ditemukan.");
   process.exit(1);
 }
-console.log("\nSemua level lolos validasi.");
+console.log("\nSemua " + LANGUAGES.list.length + " bahasa × " + levels.length + " level lolos validasi.");

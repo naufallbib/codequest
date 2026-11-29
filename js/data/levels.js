@@ -10,6 +10,7 @@
       concept: "Urutan perintah",
       story: "Robot Riko baru bangun di lab. Bantu dia berjalan ke bendera hijau dengan memberi perintah satu per satu.",
       objective: "Gerakkan robot dari posisi awal sampai menyentuh bendera tujuan.",
+      biome: "lab",
       map: [
         "#######",
         "#S...G#",
@@ -48,6 +49,7 @@
       concept: "Variabel",
       story: "Riko menemukan jalan bercabang dengan permata. Supaya tidak menulis arah berulang-ulang, simpan arah di sebuah variabel.",
       objective: "Lewati semua permata dan berhenti di bendera. Gunakan variabel untuk menyimpan arah.",
+      biome: "garden",
       map: [
         "#########",
         "#S.*...G#",
@@ -63,8 +65,8 @@
       solution: "let arah = 'kanan';\ngerak(arah);\ngerak(arah);\ngerak(arah);\ngerak(arah);\ngerak(arah);\ngerak(arah);",
       hints: [
         "Kamu butuh 6 langkah ke kanan. Coba ganti isi variabel, bukan namanya.",
-        "Tulis gerak(arah); enam kali. Variabel arah bernilai 'kanan', jadi robot selalu bergerak ke kanan.",
-        "let arah = 'kanan'; lalu panggil gerak(arah); sebanyak 6 kali. Permata otomatis terambil saat robot melewatinya."
+        "Panggil perintah gerak dengan variabel arah, enam kali. Variabel bernilai 'kanan', jadi robot selalu bergerak ke kanan.",
+        "Simpan arah di variabel, lalu panggil gerak(arah) enam kali. Permata otomatis terambil saat robot melewatinya."
       ],
       material: {
         intro: "Variabel itu seperti kotak berlabel. Kamu menyimpan nilai di dalamnya, lalu memakai label itu berkali-kali.",
@@ -86,6 +88,7 @@
       concept: "Percabangan if/else",
       story: "Jalan ke kanan tertutup tembok. Riko harus memeriksa dulu, baru memilih arah. Di sinilah if/else berguna.",
       objective: "Periksa apakah kanan bisa dilewati, pilih jalur yang terbuka, ambil permata, lalu capai bendera.",
+      biome: "ruins",
       map: [
         "#######",
         "#S#..G#",
@@ -107,7 +110,7 @@
       hints: [
         "Kanan robot tertutup tembok. Jadi cabang else yang akan dijalankan.",
         "Setelah turun satu langkah, jalanmu berbelok: turun lagi, lalu ke kanan sampai ujung, lalu naik.",
-        "if (bisaLewat('kanan')) { gerak('kanan'); } else { gerak('bawah'); } lalu gerak('bawah'); empat kali gerak('kanan'); dan dua kali gerak('atas');"
+        "Kalau kanan terbuka, gerak ke kanan; kalau tidak, turun. Setelah itu turun sekali lagi, empat langkah ke kanan, lalu dua langkah ke atas."
       ],
       material: {
         intro: "Percabangan membuat program bisa memilih. Program memeriksa suatu kondisi: kalau benar, jalankan satu blok; kalau salah, jalankan blok lain.",
@@ -129,6 +132,7 @@
       concept: "Perulangan for",
       story: "Koridor ini panjang. Menulis perintah yang sama lima kali itu melelahkan — dan programmer yang baik itu pemalas: biarkan loop yang bekerja.",
       objective: "Gunakan perulangan agar robot menyusuri koridor, melewati permata, dan berhenti di bendera.",
+      biome: "corridor",
       map: [
         "########",
         "#S...*G#",
@@ -144,8 +148,8 @@
       solution: "for (let i = 0; i < 5; i++) {\ngerak('kanan');\n}",
       hints: [
         "Robot perlu 5 langkah ke kanan. Loop bisa mengulang satu perintah itu.",
-        "for (let i = 0; i < 5; i++) akan menjalankan isi blok sebanyak 5 kali.",
-        "Isi loop dengan gerak('kanan'); dan biarkan hitungan i < 5. Permata akan terlewati di langkah keempat."
+        "Atur loop agar menjalankan isi blok 5 kali.",
+        "Isi loop dengan gerak('kanan') dan atur jumlah pengulangan menjadi 5. Permata terlewati di langkah keempat."
       ],
       material: {
         intro: "Perulangan menjalankan blok kode berkali-kali. Daripada menulis perintah yang sama 100 kali, kamu tulis sekali di dalam loop.",
@@ -167,6 +171,7 @@
       concept: "Fungsi",
       story: "Riko harus melewati dua permata dengan pola gerak yang sama. Kemas pola itu jadi fungsi supaya bisa dipakai ulang.",
       objective: "Buat fungsi untuk bergerak beberapa langkah, lalu pakai fungsi itu untuk mengambil semua permata dan mencapai bendera.",
+      biome: "factory",
       map: [
         "#########",
         "#S.*.*.G#",
@@ -187,7 +192,7 @@
       hints: [
         "Fungsi maju(n) seharusnya menggerakkan robot ke kanan sebanyak n langkah.",
         "Di dalam loop, panggil gerak('kanan');. Lalu panggil maju(2) tiga kali dari luar fungsi.",
-        "Isi fungsi dengan gerak('kanan');, lalu tulis maju(2); maju(2); maju(2); — total 6 langkah, melewati dua permata."
+        "Isi fungsi dengan gerak('kanan'), lalu panggil maju(2) tiga kali - total 6 langkah, melewati dua permata."
       ],
       material: {
         intro: "Fungsi adalah blok kode bernama yang bisa dipanggil berkali-kali. Ia bisa menerima input (parameter) dan melakukan tugas tertentu.",
@@ -209,6 +214,7 @@
       concept: "Debugging",
       story: "Kode lama di lab ini rusak. Riko berjalan mundur dan berhenti terlalu cepat. Tugasmu: temukan dua bug dan perbaiki.",
       objective: "Perbaiki kode yang rusak sehingga robot mengambil permata dan sampai ke bendera.",
+      biome: "night",
       map: [
         "#########",
         "#S..*..G#",
@@ -231,7 +237,7 @@
       hints: [
         "Jalankan dulu kodenya. Di langkah berapa robot menabrak dinding?",
         "Bug pertama: arah di loop pertama. Bug kedua: hitungan di loop kedua. Total langkah yang dibutuhkan 6.",
-        "Ganti 'kiri' menjadi 'kanan', lalu ubah i < 3 menjadi i < 4 pada loop kedua."
+        "Ganti arah kiri menjadi kanan, lalu ubah hitungan loop kedua dari 3 menjadi 4."
       ],
       material: {
         intro: "Debugging adalah seni mencari penyebab program tidak berjalan sesuai harapan. Programmer menghabiskan banyak waktu di sini — dan itu normal.",

@@ -1,10 +1,26 @@
-/* CodeQuest — UI, level flow, animasi, dan modal. */
+/* CodeQuest â€” UI, level flow, animasi, modal, dan pemilihan bahasa. */
 (function () {
   const CQ = window.CQ;
   const LEVELS = window.LEVELS || [];
+  const LANGS = window.CQ_LANGUAGES;
+  const Compiler = window.CQCompiler;
   const Progress = CQ.Progress;
   const Sandbox = CQ.Sandbox;
   const MAX_LEVEL = LEVELS.length;
+  const FILE_NAMES = {
+    javascript: "robot.js",
+    typescript: "robot.ts",
+    python: "robot.py",
+    lua: "robot.lua",
+    ruby: "robot.rb",
+    php: "robot.php",
+    c: "robot.c",
+    go: "robot.go",
+    java: "Robot.java",
+    kotlin: "Robot.kt",
+    swift: "Robot.swift",
+    rust: "robot.rs"
+  };
 
   const $ = function (id) {
     return document.getElementById(id);
@@ -21,18 +37,22 @@
     levelObjective: $("levelObjective"),
     missionStars: $("missionStars"),
     grid: $("robotGrid"),
+    stagePanel: $("stagePanel"),
     checklist: $("checklist"),
     status: $("stageStatus"),
     outputBody: $("outputBody"),
     outputState: $("outputState"),
     editor: $("codeInput"),
+    editorFile: $("editorFile"),
     lineNumbers: $("lineNumbers"),
     runBtn: $("runBtn"),
     resetBtn: $("resetBtn"),
     hintBadge: $("hintBadge"),
     modalRoot: $("modalRoot"),
     toastRoot: $("toastRoot"),
-    langSelect: $("langSelect")
+    langPicker: $("langPicker"),
+    langName: $("langName"),
+    langBadge: $("langBadge")
   };
 
   const state = {
@@ -83,6 +103,50 @@
 
   function keyOf(r, c) {
     return r + "," + c;
+  }
+
+  function currentLang() {
+    return LANGS.find(Progress.language());
+  }
+
+  function shade(hex, factor) {
+    const value = String(hex || "").replace("#", "");
+    if (value.length !== 6) return hex || "#10201d";
+    const parts = [0, 2, 4].map(function (i) {
+      const n = Math.max(0, Math.min(255, Math.round(parseInt(value.slice(i, i + 2), 16) * factor)));
+      return n.toString(16).padStart(2, "0");
+    });
+    return "#" + parts.join("");
+  }
+
+  function whiteContrast(hex) {
+    const value = String(hex || "").replace("#", "");
+    if (value.length !== 6) return 4.5;
+    const rgb = [0, 2, 4].map(function (i) {
+      const c = parseInt(value.slice(i, i + 2), 16) / 255;
+      return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+    });
+    const luminance = 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
+    return 1.05 / (luminance + 0.05);
+  }
+
+  function strongAccent(lang) {
+    return whiteContrast(lang.accent) >= 4 ? lang.accent : lang.accentDark;
+  }
+
+  function applyLanguageTheme(lang) {
+    const root = document.documentElement;
+    root.style.setProperty("--teal", strongAccent(lang));
+    root.style.setProperty("--teal-dark", lang.accentDark);
+    root.style.setProperty("--teal-soft", lang.accentSoft);
+    root.style.setProperty("--code-bg", lang.codeBg);
+    root.style.setProperty("--code-head", shade(lang.codeBg, 0.8));
+    root.style.setProperty("--code-line", "rgba(255,255,255,0.12)");
+    document.body.dataset.lang = lang.id;
+    els.langName.textContent = lang.name;
+    els.langBadge.textContent = lang.short;
+    els.editorFile.textContent = FILE_NAMES[lang.id] || "robot.txt";
+    els.editor.setAttribute("aria-label", "Editor kode " + lang.name);
   }
 
   /* ---------- chrome ---------- */
@@ -186,6 +250,7 @@
     els.grid.style.setProperty("--rows", level.map.length);
     els.grid.innerHTML = html;
     els.grid.setAttribute("aria-label", "Peta level " + level.id + ". Robot di baris " + (robot.r + 1) + ", kolom " + (robot.c + 1) + ".");
+    els.stagePanel.dataset.biome = level.biome || "lab";
   }
 
   function renderChecklist(level, finished) {
@@ -237,6 +302,7 @@
       return item.id === levelId;
     });
     if (!level || !Progress.isUnlocked(level.id)) return;
+    const lang = currentLang();
 
     state.token++;
     Sandbox.cancel();
@@ -257,20 +323,20 @@
     els.levelObjective.textContent = level.objective;
     els.missionStars.innerHTML = starsHTML(Progress.starsFor(level.id));
 
-    els.editor.value = Progress.getCode(level.id, level.starter);
+    els.editor.value = Progress.getCode(level.id, LANGS.starter(lang.id, level.id));
     updateLineNumbers();
     els.editor.scrollTop = 0;
     els.lineNumbers.scrollTop = 0;
 
     resetVisual(level);
     setStatus("Siap dijalankan", "");
-    setOutput('<p class="output-muted">Tekan “Jalankan” untuk melihat robot bergerak.</p>', "");
+    setOutput('<p class="output-muted">Tekan â€œJalankanâ€ untuk melihat robot bergerak.</p>', "");
     setRunning(false);
     updateHintBadge();
     renderRail();
     updateChrome();
     closeModal();
-    document.title = "Level " + level.id + " · " + level.title + " — CodeQuest";
+    document.title = "Level " + level.id + " Â· " + level.title + " â€” CodeQuest";
   }
 
   function updateHintBadge() {
@@ -320,6 +386,7 @@
   function execute() {
     if (state.running || !state.level) return;
     const level = state.level;
+    const lang = currentLang();
     const code = els.editor.value;
     Progress.setCode(level.id, code);
 
@@ -327,6 +394,20 @@
     if (invalid) {
       setStatus("Kode belum bisa dijalankan", "fail");
       setOutput("<p>" + escapeHTML(invalid) + "</p>", "error");
+      return;
+    }
+
+    let compiled = code;
+    try {
+      compiled = Compiler.compile(code, lang.id);
+    } catch (err) {
+      setStatus("Kode belum bisa diterjemahkan", "fail");
+      setOutput("<p>" + escapeHTML("Penerjemah " + lang.name + " gagal membaca kode ini. Cek tanda kurung, tanda kutip, dan indentasi. (" + (err && err.message ? err.message : "error") + ")") + "</p>", "error");
+      return;
+    }
+    if (!compiled.trim()) {
+      setStatus("Kode kosong", "fail");
+      setOutput("<p>Kode belum berisi perintah yang bisa dijalankan.</p>", "error");
       return;
     }
 
@@ -338,7 +419,7 @@
     setStatus("Robot berjalan...", "run");
     setOutput('<p class="output-muted">Menjalankan kode di sandbox aman...</p>', "run");
 
-    Sandbox.run(level, code).then(function (result) {
+    Sandbox.run(level, compiled).then(function (result) {
       if (token !== state.token) return;
       playResult(level, result, token);
     });
@@ -399,7 +480,7 @@
     if (succeeded) {
       setStatus("Berhasil!", "ok");
       const stars = 1 + (state.hintsUsed === 0 ? 1 : 0) + (state.attempts === 1 ? 1 : 0);
-      const best = Progress.complete(level.id, stars, steps.length - 1);
+      const best = Progress.complete(level.id, stars, steps.length - 1, MAX_LEVEL);
       setOutput(
         "<p><strong>Misi selesai.</strong> Kamu memakai " +
           (steps.length - 1) +
@@ -450,6 +531,7 @@
 
   function resetLevel() {
     if (!state.level) return;
+    const lang = currentLang();
     state.token++;
     Sandbox.cancel();
     setRunning(false);
@@ -457,7 +539,7 @@
     state.hintsUsed = 0;
     updateHintBadge();
     Progress.clearCode(state.level.id);
-    els.editor.value = state.level.starter;
+    els.editor.value = LANGS.starter(lang.id, state.level.id);
     updateLineNumbers();
     state.bump = false;
     state.robot = findStart(state.level);
@@ -505,8 +587,27 @@
   function openMaterial() {
     if (!state.level) return;
     const level = state.level;
+    const lang = currentLang();
     const m = level.material;
+    const points = LANGS.materialPoints(lang.id, level.id);
     const body =
+      '<div class="language-card" style="--lang-accent:' +
+      strongAccent(lang) +
+      ";--lang-soft:" +
+      lang.accentSoft +
+      '">' +
+      '<span class="lang-badge">' +
+      escapeHTML(lang.short) +
+      "</span>" +
+      "<div><h3>" +
+      escapeHTML(lang.name) +
+      " <small>" +
+      escapeHTML(lang.tagline) +
+      "</small></h3><p>" +
+      escapeHTML(lang.about) +
+      "</p><p class=\"lang-note\">" +
+      escapeHTML(lang.note) +
+      "</p></div></div>" +
       '<div class="material-grid">' +
       '<section class="material-main"><h3>Konsep inti</h3><p>' +
       escapeHTML(m.intro) +
@@ -514,17 +615,22 @@
       '<section class="analogy-card"><span class="analogy-label">Analogi sehari-hari</span><p>' +
       escapeHTML(m.analogy) +
       "</p></section>" +
-      '<section class="material-code"><h3>Contoh kode</h3><pre class="mono">' +
-      escapeHTML(m.code) +
+      '<section class="material-code"><h3>Contoh kode ' +
+      escapeHTML(lang.name) +
+      '</h3><pre class="mono">' +
+      escapeHTML(LANGS.materialCode(lang.id, level.id)) +
       "</pre></section>" +
       '<section class="material-points"><h3>Poin penting</h3><ul>' +
-      m.points.map(function (point) {
+      points.map(function (point) {
         return "<li>" + escapeHTML(point) + "</li>";
       }).join("") +
       "</ul></section>" +
+      '<section class="material-main"><h3>Dipakai untuk apa?</h3><p>' +
+      escapeHTML(lang.usedFor) +
+      "</p></section>" +
       "</div>";
     openModal(
-      modalShell("Materi: " + level.concept, "Level " + level.id + " · " + level.title, body, '<button class="btn btn-primary" type="button" data-close="1">Siap, ayo coba</button>'),
+      modalShell("Materi: " + level.concept, "Level " + level.id + " Â· " + level.title + " Â· " + lang.name, body, '<button class="btn btn-primary" type="button" data-close="1">Siap, ayo coba</button>'),
       function (card) {
         card.classList.add("modal-wide");
       }
@@ -564,7 +670,7 @@
     function mount(card) {
       card.innerHTML = modalShell(
         "Petunjuk bertahap",
-        "Level " + level.id + " · " + level.title,
+        "Level " + level.id + " Â· " + level.title,
         '<p class="modal-lead">Buka satu per satu. Petunjuk pertama hanya memberi arah, yang terakhir berisi penjelasan solusi.</p><div class="hint-list">' +
           renderHints() +
           "</div>",
@@ -585,14 +691,18 @@
   }
 
   function openApi() {
+    const lang = currentLang();
+    const s = lang.syntax;
     const commands = [
-      { code: "gerak('kanan')", desc: "Pindah 1 kotak ke kanan. Bisa juga 'kiri', 'atas', 'bawah'." },
-      { code: "bisaLewat('kanan')", desc: "Mengembalikan true kalau kotak itu bukan dinding. Cocok untuk if." },
-      { code: "posisi()", desc: "Melihat posisi robot: { baris, kolom } (mulai dari 1)." },
-      { code: "console.log('halo')", desc: "Menulis pesan ke panel output untuk membantu debugging." }
+      { code: s.move("kanan"), desc: "Pindah 1 kotak ke kanan. Bisa juga 'kiri', 'atas', 'bawah'." },
+      { code: 'bisaLewat("kanan")', desc: "Bernilai benar kalau kotak itu bukan dinding. Cocok untuk if." },
+      { code: "posisi()", desc: "Melihat posisi robot: baris dan kolom (mulai dari 1)." },
+      { code: s.print('"halo"'), desc: "Menulis pesan ke panel output untuk membantu debugging." }
     ];
     const body =
-      '<p class="modal-lead">Ini “kamus perintah” yang bisa dipakai di editor. Klik sisipkan untuk menaruhnya di posisi kursor.</p>' +
+      '<p class="modal-lead">Ini â€œkamus perintahâ€ versi ' +
+      escapeHTML(lang.name) +
+      ". Klik sisipkan untuk menaruhnya di posisi kursor.</p>" +
       '<div class="api-list">' +
       commands
         .map(function (item) {
@@ -608,9 +718,11 @@
         })
         .join("") +
       "</div>" +
-      '<div class="api-note"><strong>Ingat:</strong> setiap perintah diakhiri titik koma (;). Teks arah memakai tanda kutip tunggal.</div>';
+      '<div class="api-note"><strong>Aturan bahasa:</strong> ' +
+      escapeHTML(lang.note) +
+      "</div>";
     openModal(
-      modalShell("Perintah yang tersedia", "Kamus pemula", body, '<button class="btn btn-primary" type="button" data-close="1">Mengerti</button>'),
+      modalShell("Perintah yang tersedia", "Kamus " + lang.name, body, '<button class="btn btn-primary" type="button" data-close="1">Mengerti</button>'),
       function (card) {
         card.querySelectorAll("[data-insert]").forEach(function (btn) {
           btn.addEventListener("click", function () {
@@ -622,21 +734,87 @@
     );
   }
 
+  function openLanguagePicker() {
+    const active = Progress.language();
+    const body =
+      '<p class="modal-lead">Pilih bahasa yang mau kamu pakai. Progres, bintang, dan kode tersimpan terpisah untuk setiap bahasa. Materi dan contoh kode ikut menyesuaikan.</p>' +
+      '<div class="lang-grid">' +
+      LANGS.list.map(function (lang) {
+        const stars = Progress.starsForLanguage(lang.id);
+        return (
+          '<button class="lang-card' +
+          (lang.id === active ? " active" : "") +
+          '" type="button" data-language="' +
+          lang.id +
+          '" style="--lang-accent:' +
+          strongAccent(lang) +
+          ";--lang-soft:" +
+          lang.accentSoft +
+          '">' +
+          '<span class="lang-badge">' +
+          escapeHTML(lang.short) +
+          "</span>" +
+          '<span class="lang-card-copy"><strong>' +
+          escapeHTML(lang.name) +
+          "</strong><small>" +
+          escapeHTML(lang.tagline) +
+          "</small></span>" +
+          '<span class="lang-card-stars" aria-label="' +
+          stars +
+          ' bintang">' +
+          starSVG("on") +
+          stars +
+          "</span></button>"
+        );
+      }).join("") +
+      "</div>" +
+      '<p class="lang-footnote">Semua bahasa dijalankan lewat penerjemah edukasi ke JavaScript di sandbox browser. Ini subset dasar untuk belajar, bukan compiler bahasa penuh.</p>';
+    openModal(
+      modalShell("Pilih bahasa", "12 bahasa tersedia", body, ""),
+      function (card) {
+        card.classList.add("modal-wide");
+        card.querySelectorAll("[data-language]").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            switchLanguage(btn.dataset.language);
+          });
+        });
+      }
+    );
+  }
+
+  function switchLanguage(id) {
+    const lang = LANGS.list.find(function (item) {
+      return item.id === id;
+    });
+    if (!lang) return;
+    state.token++;
+    Sandbox.cancel();
+    Progress.setLanguage(id);
+    applyLanguageTheme(lang);
+    const saved = Progress.currentLevel(id);
+    const fallback = LEVELS[0] ? LEVELS[0].id : 1;
+    const start = LEVELS.some(function (l) { return l.id === saved; }) && Progress.isUnlocked(saved) ? saved : fallback;
+    renderLevel(start);
+    toast("Bahasa diganti ke " + lang.name + ".");
+  }
+
   function openAbout() {
     const body =
       '<div class="about-grid">' +
       "<section><h3>Arsitektur</h3><ul>" +
-      "<li><code>js/data/levels.js</code> — data peta, materi, hint, solusi.</li>" +
-      "<li><code>js/sandbox.js</code> — membuat Web Worker, validasi, timeout, dan simulator gerak.</li>" +
-      "<li><code>js/progress.js</code> — bintang, kode tersimpan, dan level terbuka di localStorage.</li>" +
-      "<li><code>js/app.js</code> — render UI, animasi langkah, modal, dan alur level.</li>" +
-      "</ul><p>Alur: editor → validasi → worker → hasil langkah → animasi grid → simpan progres.</p></section>" +
+      "<li><code>js/data/levels.js</code> â€” peta, materi, hint, ringkasan.</li>" +
+      "<li><code>js/lang/languages.js</code> â€” 12 paket bahasa, sintaks, contoh kode, dan poin materi.</li>" +
+      "<li><code>js/lang/compiler.js</code> â€” penerjemah subset bahasa ke JavaScript.</li>" +
+      "<li><code>js/sandbox.js</code> â€” Web Worker, validasi, timeout, simulator gerak.</li>" +
+      "<li><code>js/progress.js</code> â€” bintang, kode, level terbuka per bahasa.</li>" +
+      "<li><code>js/app.js</code> â€” render UI, animasi, modal, alur level.</li>" +
+      "</ul><p>Alur: editor â†’ terjemah ke JavaScript â†’ validasi â†’ worker â†’ hasil langkah â†’ animasi grid â†’ simpan progres.</p></section>" +
       "<section><h3>Keamanan eksekusi</h3><ul>" +
       "<li>Kode berjalan di Web Worker terpisah, tanpa akses DOM halaman.</li>" +
       "<li>Worker dihentikan paksa setelah 2,5 detik.</li>" +
       "<li>Maksimal 250 langkah robot dan 20.000 karakter kode.</li>" +
       "<li>Tidak ada server, tidak ada data yang dikirim keluar.</li>" +
-      "</ul><p>Batasan ini melindungi tab dari loop tak berujung. Untuk bahasa lain di masa depan, sandbox perlu disesuaikan.</p></section>" +
+      "</ul><p>Batasan ini melindungi tab dari loop tak berujung. Penerjemah bahasa lain adalah subset edukasi, bukan runtime bahasa asli.</p></section>" +
       "</div>";
     openModal(
       modalShell("Arsitektur & keamanan", "Di balik layar", body, '<button class="btn btn-primary" type="button" data-close="1">Tutup</button>'),
@@ -670,7 +848,7 @@
       "</p></div>" +
       '<div class="success-actions">' +
       (isLast
-        ? '<button class="btn btn-primary" type="button" data-close="1">Selesai — semua level tamat!</button>'
+        ? '<button class="btn btn-primary" type="button" data-close="1">Selesai â€” semua level tamat!</button>'
         : '<button class="btn btn-primary" type="button" data-next="1">Lanjut ke level ' + (level.id + 1) + "</button>") +
       '<button class="btn btn-ghost" type="button" data-close="1">Tetap di level ini</button>' +
       "</div>";
@@ -730,14 +908,7 @@
     $("openHints").addEventListener("click", openHints);
     $("openApi").addEventListener("click", openApi);
     $("openAbout").addEventListener("click", openAbout);
-    els.langSelect.addEventListener("change", function () {
-      if (els.langSelect.value !== "javascript") {
-        els.langSelect.value = "javascript";
-        toast("Python segera hadir. Untuk sekarang, JavaScript dulu ya.");
-        return;
-      }
-      Progress.setLanguage("javascript");
-    });
+    els.langPicker.addEventListener("click", openLanguagePicker);
 
     els.modalRoot.addEventListener("click", function (event) {
       if (event.target.classList.contains("modal-backdrop")) {
@@ -770,7 +941,13 @@
   }
 
   function boot() {
-    const saved = Progress.get().current;
+    const available = LANGS.list.map(function (lang) {
+      return lang.id;
+    });
+    if (available.indexOf(Progress.language()) === -1) Progress.setLanguage("javascript");
+    applyLanguageTheme(currentLang());
+
+    const saved = Progress.currentLevel(Progress.language());
     const fallback = LEVELS[0] ? LEVELS[0].id : 1;
     const start = LEVELS.some(function (l) { return l.id === saved; }) && Progress.isUnlocked(saved) ? saved : fallback;
     bind();
