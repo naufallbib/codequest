@@ -8,6 +8,7 @@
   const GAMES = 6;
 
   function indent(lines, unit) {
+    if (typeof lines === "string") lines = lines.split("\n");
     return lines
       .filter(function (line) {
         return line !== null && line !== undefined;
@@ -494,6 +495,34 @@
   });
 
   /* ---------------- builders ---------------- */
+  /* Bungkus isi program dengan struktur asli tiap bahasa:
+     deklarasi main, class, atau tag pembuka PHP. */
+  const WRAPPERS = {
+    c: function (body) {
+      return "#include <stdio.h>\n\nint main(void) {\n" + indent(body, "  ") + "\n  return 0;\n}";
+    },
+    go: function (body) {
+      return 'package main\n\nimport "fmt"\n\nfunc main() {\n' + indent(body, "  ") + "\n}";
+    },
+    java: function (body) {
+      return "class Robot {\n  public static void main(String[] args) {\n" + indent(body, "    ") + "\n  }\n}";
+    },
+    kotlin: function (body) {
+      return "fun main() {\n" + indent(body, "  ") + "\n}";
+    },
+    rust: function (body) {
+      return "fn main() {\n" + indent(body, "  ") + "\n}";
+    },
+    php: function (body) {
+      return "<?php\n" + body;
+    }
+  };
+
+  function program(lang, body) {
+    const wrap = WRAPPERS[lang.id];
+    return wrap ? wrap(body) : body;
+  }
+
   function moves(lang, count, dir) {
     const list = [];
     for (let i = 0; i < count; i++) list.push(lang.syntax.move(dir || "kanan"));
@@ -664,18 +693,21 @@
     levels: GAMES,
     code: function (langId, levelId, kind) {
       const lang = find(langId);
-      if (kind === "starter") return starter(lang, levelId);
-      if (kind === "material") return materialCode(lang, levelId);
-      return solution(lang, levelId);
+      if (kind === "starter") return program(lang, starter(lang, levelId));
+      if (kind === "material") return program(lang, materialCode(lang, levelId));
+      return program(lang, solution(lang, levelId));
     },
     solution: function (langId, levelId) {
-      return solution(find(langId), levelId);
+      const lang = find(langId);
+      return program(lang, solution(lang, levelId));
     },
     starter: function (langId, levelId) {
-      return starter(find(langId), levelId);
+      const lang = find(langId);
+      return program(lang, starter(lang, levelId));
     },
     materialCode: function (langId, levelId) {
-      return materialCode(find(langId), levelId);
+      const lang = find(langId);
+      return program(lang, materialCode(lang, levelId));
     },
     materialPoints: function (langId, levelId) {
       return materialPoints(find(langId), levelId);

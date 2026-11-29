@@ -44,7 +44,7 @@ editor -> compiler bahasa -> JavaScript -> validasi -> Web Worker
 Browser tidak punya runtime Python/Java/Rust dan proyek ini sengaja tanpa CDN atau WASM besar. Karena itu `js/lang/compiler.js` menerjemahkan **subset dasar** tiap bahasa ke JavaScript:
 
 - Python, Lua, Ruby: indentasi / `end` -> blok JavaScript.
-- C, Go, Java, Kotlin, Swift, Rust, PHP, TypeScript: tipe data dan pembungkus program dihapus, lalu dijalankan sebagai JavaScript.
+- C, Go, Java, Kotlin, Rust, PHP, TypeScript: kode ditulis dengan struktur asli bahasa (misalnya `int main`, `class Robot`, `<?php`), lalu pembungkus itu diterjemahkan ke JavaScript dan `main()` dipanggil otomatis.
 
 Tujuannya belajar konsep dan sintaks dasar, bukan menjalankan kode produksi. Materi di setiap bahasa menjelaskan aturan penulisannya.
 

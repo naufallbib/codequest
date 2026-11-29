@@ -92,15 +92,18 @@
           .replace(/&/, "")
           .replace(/^\s*_\s+/, "")
           .trim();
-        // "n int", "n: Int", "int n", "char *s"
+        // "n: Int", "int n", "char *s", "String[] args"
         if (/^[\w$]+\s*:\s*[\w<>\[\]?]+$/.test(clean)) clean = clean.split(":")[0].trim();
         else if (/^[\w<>\[\]*]+\s+[\w$]+$/.test(clean)) {
           const bits = clean.split(/\s+/);
-          clean = /^(int|float|double|char|bool|boolean|long|short|void|string|String)$/.test(bits[0]) ? bits[1] : bits[0];
+          const type = bits[0].replace(/\[\]/g, "").replace(/^\*/, "");
+          clean = /^(int|float|double|char|bool|boolean|long|short|void|string|String)$/.test(type) ? bits[1] : bits[0];
         }
-        return clean.replace(/^\*/, "").trim();
+        return clean.replace(/^\*/, "").replace(/\[\]/g, "").trim();
       })
-      .filter(Boolean)
+      .filter(function (param) {
+        return param && param !== "void";
+      })
       .join(", ");
   }
 
@@ -331,9 +334,12 @@
   }
 
   /* ---------------- brace languages ---------------- */
+  const MAIN_LANGS = ["c", "go", "java", "kotlin", "rust"];
+
   function compileBraced(source, id) {
     const out = [];
     const lines = String(source).replace(/\r/g, "").split("\n");
+    let classWrapped = false;
 
     lines.forEach(function (raw) {
       let line = raw;
@@ -409,6 +415,10 @@
 
       if (id === "java") {
         line = line.replace(/System\.out\.println/g, "console.log");
+        if (/^class\s+[\w$]+(?:\s+extends\s+[\w$]+)?\s*\{$/.test(line.trim())) {
+          classWrapped = true;
+          return;
+        }
         match = line.match(/^\s*(?:public\s+|private\s+|protected\s+)?(?:static\s+)?(void|int|String|boolean|double|float|long)\s+([\w$]+)\s*\(([^)]*)\)\s*\{$/);
         if (match) {
           out.push("function " + match[2] + "(" + stripTypes(match[3]) + ") {");
@@ -531,11 +541,21 @@
       out.push(line);
     });
 
+    // Buang kurung kurawal penutup milik pembungkus class (Java).
+    if (classWrapped) {
+      for (let i = out.length - 1; i >= 0; i--) {
+        if (!out[i].trim()) continue;
+        if (out[i].trim() === "}") out.splice(i, 1);
+        break;
+      }
+    }
+
     let result = out.join("\n");
-    // Jika pengguna menulis pembungkus main, panggil otomatis.
-    if (/\b(?:function\s+main|main\s*\()/.test(result) && !/\n\s*main\s*\(\s*\)/.test(result)) {
-      result = result.replace(/(function\s+main\s*\([^)]*\)\s*\{)/, "$1");
-      if (/function\s+main\s*\(/.test(result)) result += "\nmain();";
+    // Pembungkus main dari masing-masing bahasa dipanggil otomatis.
+    const hasMain = /function\s+main\s*\(/.test(result);
+    const alreadyCalled = /\bmain\s*\(\s*\)\s*;?\s*$/.test(result);
+    if (hasMain && !alreadyCalled && MAIN_LANGS.indexOf(id) !== -1) {
+      result += "\nmain();";
     }
     return result;
   }
