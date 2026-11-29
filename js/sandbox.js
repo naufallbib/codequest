@@ -4,7 +4,7 @@
    - Semua pergerakan disimulasikan di dalam worker, lalu dikirim ke UI. */
 (function () {
   const CQ = (window.CQ = window.CQ || {});
-  const TIMEOUT_MS = 2500;
+  const TIMEOUT_MS = 4000;
   const MAX_CODE_LENGTH = 20000;
   const MAX_STEPS = 250;
   let activeWorker = null;

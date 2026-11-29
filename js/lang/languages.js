@@ -571,27 +571,44 @@
     const s = lang.syntax;
     switch (id) {
       case 1:
-        return [s.comment("Robot membaca perintah dari atas ke bawah."), s.move("kanan")].join("\n");
+        return [
+          s.comment("Tugas: tambah perintah gerak ke kanan sampai total 4."),
+          s.comment("Sudah ada 1 langkah, tambah 3 lagi di bawah ini."),
+          "",
+          s.move("kanan")
+        ].join("\n");
       case 2:
-        return [s.comment("Simpan arah di dalam variabel."), s.varDecl("arah", '"kanan"'), s.moveVar("arah")].join("\n");
+        return [
+          s.comment("Tugas: panggil gerak(arah) sampai total 6 langkah."),
+          s.comment("Baru ada 1 langkah, tambah 5 lagi."),
+          "",
+          s.varDecl("arah", '"kanan"'),
+          s.moveVar("arah")
+        ].join("\n");
       case 3:
         return [
-          s.comment("Cek dulu, jangan menabrak dinding."),
+          s.comment("Tugas: lanjutkan jalan setelah if/else di bawah."),
+          s.comment("Rencana: turun 1, ke kanan 4, lalu naik 2."),
+          "",
           s.ifElse('bisaLewat("kanan")', [s.move("kanan")], [s.move("bawah")]),
-          s.comment("Lanjutkan perjalananmu di sini...")
+          s.comment("Tambahkan sisa langkahnya di sini...")
         ].join("\n");
       case 4:
-        return [s.comment("Loop ini baru 2 langkah. Butuh 5."), s.forCount("2", [s.move("kanan")])].join("\n");
+        return [
+          s.comment("Tugas: ubah angka 2 menjadi 5 pada loop ini."),
+          s.forCount("2", [s.move("kanan")])
+        ].join("\n");
       case 5:
         return [
-          s.comment("Lengkapi fungsi ini, lalu panggil beberapa kali."),
-          s.func("maju", "n", [s.comment("tulis perintah gerak di sini")]),
+          s.comment("Tugas: isi fungsi maju, lalu panggil maju(2) tiga kali."),
+          s.func("maju", "n", [s.comment("tulis gerak ke kanan sebanyak n kali di sini")]),
           s.call("maju", "2")
         ].join("\n");
       case 6:
         return [
-          s.comment("Kode ini punya 2 bug. Temukan dan perbaiki!"),
-          s.comment("Petunjuk: arah dan jumlah pengulangan."),
+          s.comment("Tugas: ada 2 bug. Jalankan dulu, lalu perbaiki satu per satu."),
+          s.comment("Bug 1: arah loop pertama. Bug 2: hitungan loop kedua."),
+          "",
           s.forCount("2", [s.move("kiri")]),
           s.forCount("3", [s.move("kanan")])
         ].join("\n");

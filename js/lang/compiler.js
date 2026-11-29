@@ -108,9 +108,35 @@
   }
 
   /* Python/Lua/Ruby tidak perlu deklarasi variabel, JavaScript strict butuh.
-     Ubah "arah = ..." menjadi "var arah = ..." (bukan ==, +=, a.b =, a[i] =). */
-  function declare(code) {
+     Ubah "arah = ..." menjadi "var arah = ..." sekali saja per nama.
+     Aman untuk ==, +=, a.b =, dan a[i] =. */
+  function declare(code, declared) {
+    const match = code.match(/^(\s*)([A-Za-z_$][\w$]*)\s*=(?![=>])/);
+    if (!match) return code;
+    if (declared && declared.has(match[2])) return code;
+    if (declared) declared.add(match[2]);
     return code.replace(/^(\s*)([A-Za-z_$][\w$]*)\s*=(?![=>])/, "$1var $2 =");
+  }
+
+  function paramNames(params) {
+    return argsList(params || "")
+      .map(function (param) {
+        return param.replace(/^\s*_\s+/, "").split(/[:=]/)[0].trim();
+      })
+      .filter(function (name) {
+        return /^[A-Za-z_$][\w$]*$/.test(name);
+      });
+  }
+
+  /* Go/Swift/Rust menulis kondisi tanpa kurung: "if x == 1 {".
+     JavaScript butuh kurung: "if (x == 1) {". */
+  function nativeCondition(line) {
+    return line
+      .replace(/^(\s*)(\}?\s*else\s+if)\s+(.+?)\s*\{$/, function (all, pad, keyword, cond) {
+        return pad + keyword.replace(/\s+/g, " ") + " (" + cond + ") {";
+      })
+      .replace(/^(\s*)if\s+(.+?)\s*\{$/, "$1if ($2) {")
+      .replace(/^(\s*)while\s+(.+?)\s*\{$/, "$1while ($2) {");
   }
 
   function semicolon(line) {
@@ -132,6 +158,7 @@
   function compilePython(source) {
     const out = [];
     const stack = [];
+    const declared = new Set();
     const lines = String(source).replace(/\r/g, "").split("\n");
 
     lines.forEach(function (raw) {
@@ -158,6 +185,9 @@
 
       let match = text.match(/^def\s+([\w$]+)\s*\((.*)\)\s*:$/);
       if (match) {
+        paramNames(match[2]).forEach(function (name) {
+          declared.add(name);
+        });
         out.push("function " + match[1] + "(" + match[2] + ") {");
         stack.push(indent);
         return;
@@ -198,10 +228,11 @@
           step = args[2] || "1";
         }
         out.push("for (let " + match[1] + " = " + start + "; " + match[1] + " < " + end + "; " + match[1] + " += " + step + ") {");
+        declared.add(match[1]);
         stack.push(indent);
         return;
       }
-      out.push(semicolon(declare(pythonLine(text))));
+      out.push(semicolon(declare(pythonLine(text), declared)));
     });
 
     while (stack.length) {
@@ -214,6 +245,7 @@
   /* ---------------- Lua / Ruby ---------------- */
   function compileEndLanguage(source, kind) {
     const out = [];
+    const declared = new Set();
     const lines = String(source).replace(/\r/g, "").split("\n");
     const marker = kind === "lua" ? "--" : "#";
 
@@ -259,19 +291,24 @@
           const step = match[4] || "1";
           const compare = /^-/.test(step) ? ">=" : "<=";
           out.push("for (let " + match[1] + " = " + match[2] + "; " + match[1] + " " + compare + " " + match[3] + "; " + match[1] + " += " + step + ") {");
+          declared.add(match[1]);
           return;
         }
         match = code.match(/^(?:local\s+)?function\s+([\w$]+)\s*\((.*)\)$/);
         if (match) {
+          paramNames(match[2]).forEach(function (name) {
+            declared.add(name);
+          });
           out.push("function " + match[1] + "(" + match[2] + ") {");
           return;
         }
         match = code.match(/^local\s+([\w$]+)\s*=\s*(.*)$/);
         if (match) {
+          declared.add(match[1]);
           out.push("let " + match[1] + " = " + luaExpr(match[2]) + ";");
           return;
         }
-        out.push(semicolon(declare(luaExpr(code))));
+        out.push(semicolon(declare(luaExpr(code), declared)));
         return;
       }
 
@@ -301,15 +338,20 @@
       }
       match = code.match(/^def\s+([\w$]+)\s*\((.*)\)$/);
       if (match) {
+        paramNames(match[2]).forEach(function (name) {
+          declared.add(name);
+        });
         out.push("function " + match[1] + "(" + match[2] + ") {");
         return;
       }
       match = code.match(/^(.+?)\.times\s+do(?:\s*\|(\w+)\|)?$/);
       if (match) {
-        out.push("for (let " + (match[2] || "__i") + " = 0; " + (match[2] || "__i") + " < " + rubyExpr(match[1]) + "; " + (match[2] || "__i") + "++) {");
+        const counter = match[2] || "__i";
+        declared.add(counter);
+        out.push("for (let " + counter + " = 0; " + counter + " < " + rubyExpr(match[1]) + "; " + counter + "++) {");
         return;
       }
-      out.push(semicolon(declare(rubyExpr(code))));
+      out.push(semicolon(declare(rubyExpr(code), declared)));
     });
 
     return out.join("\n");
@@ -338,7 +380,12 @@
 
   function compileBraced(source, id) {
     const out = [];
-    const lines = String(source).replace(/\r/g, "").split("\n");
+    // Satu baris seperti "for (...) { gerak(); }" dipecah per kurung kurawal,
+    // supaya penerjemah per baris bisa membacanya. String tidak disentuh.
+    const expanded = outsideStrings(String(source), function (part) {
+      return part.replace(/\{/g, "{\n").replace(/\}/g, "\n}\n");
+    });
+    const lines = expanded.replace(/\r/g, "").split("\n");
     let classWrapped = false;
 
     lines.forEach(function (raw) {
@@ -409,7 +456,7 @@
         }
         line = line.replace(/for\s+([\w$]+)\s*:=\s*(.+?)\s*\{\s*$/, "for (let $1 = $2) {");
         line = line.replace(/fmt\.Print(?:ln|f)?\s*\(/g, "console.log(");
-        out.push(line);
+        out.push(nativeCondition(line));
         return;
       }
 
@@ -477,7 +524,7 @@
           return;
         }
         line = line.replace(/(^|[^\w.])print\s*\(/g, "$1console.log(");
-        out.push(line.replace(/;\s*$/, ""));
+        out.push(nativeCondition(line.replace(/;\s*$/, "")));
         return;
       }
 
@@ -503,7 +550,7 @@
           out.push("for (let " + match[1] + " = " + match[2] + "; " + match[1] + " < " + match[3] + "; " + match[1] + "++) {");
           return;
         }
-        out.push(line);
+        out.push(nativeCondition(line));
         return;
       }
 

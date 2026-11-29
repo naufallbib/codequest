@@ -35,6 +35,7 @@
     levelTitle: $("levelTitle"),
     levelStory: $("levelStory"),
     levelObjective: $("levelObjective"),
+    levelTasks: $("levelTasks"),
     missionStars: $("missionStars"),
     grid: $("robotGrid"),
     stagePanel: $("stagePanel"),
@@ -321,6 +322,11 @@
     els.levelTitle.textContent = level.title;
     els.levelStory.textContent = level.story;
     els.levelObjective.textContent = level.objective;
+    els.levelTasks.innerHTML = (level.tasks || [])
+      .map(function (task) {
+        return "<li>" + escapeHTML(task) + "</li>";
+      })
+      .join("");
     els.missionStars.innerHTML = starsHTML(Progress.starsFor(level.id));
 
     els.editor.value = Progress.getCode(level.id, LANGS.starter(lang.id, level.id));
@@ -384,7 +390,7 @@
 
   /* ---------- execution ---------- */
   function execute() {
-    if (state.running || !state.level) return;
+    if (!state.level) return;
     const level = state.level;
     const lang = currentLang();
     const code = els.editor.value;
@@ -811,7 +817,7 @@
       "</ul><p>Alur: editor → terjemah ke JavaScript → validasi → worker → hasil langkah → animasi grid → simpan progres.</p></section>" +
       "<section><h3>Keamanan eksekusi</h3><ul>" +
       "<li>Kode berjalan di Web Worker terpisah, tanpa akses DOM halaman.</li>" +
-      "<li>Worker dihentikan paksa setelah 2,5 detik.</li>" +
+      "<li>Worker dihentikan paksa setelah 4 detik.</li>" +
       "<li>Maksimal 250 langkah robot dan 20.000 karakter kode.</li>" +
       "<li>Tidak ada server, tidak ada data yang dikirim keluar.</li>" +
       "</ul><p>Batasan ini melindungi tab dari loop tak berujung. Penerjemah bahasa lain adalah subset edukasi, bukan runtime bahasa asli.</p></section>" +

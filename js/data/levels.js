@@ -11,6 +11,11 @@
       story: "Robot Riko baru bangun di lab. Bantu dia berjalan ke bendera hijau dengan memberi perintah satu per satu.",
       objective: "Gerakkan robot dari posisi awal sampai menyentuh bendera tujuan.",
       biome: "lab",
+      tasks: [
+        "Lihat peta: bendera berjarak 4 kotak di kanan robot.",
+        "Tambahkan perintah gerak ke kanan sampai total 4 langkah.",
+        "Jalankan dan pastikan robot berhenti tepat di bendera."
+      ],
       map: [
         "#######",
         "#S...G#",
@@ -50,6 +55,11 @@
       story: "Riko menemukan jalan bercabang dengan permata. Supaya tidak menulis arah berulang-ulang, simpan arah di sebuah variabel.",
       objective: "Lewati semua permata dan berhenti di bendera. Gunakan variabel untuk menyimpan arah.",
       biome: "garden",
+      tasks: [
+        "Simpan arah \"kanan\" ke variabel bernama arah.",
+        "Panggil gerak(arah) sebanyak 6 kali.",
+        "Lewati permata di jalan dan berhenti di bendera."
+      ],
       map: [
         "#########",
         "#S.*...G#",
@@ -89,6 +99,11 @@
       story: "Jalan ke kanan tertutup tembok. Riko harus memeriksa dulu, baru memilih arah. Di sinilah if/else berguna.",
       objective: "Periksa apakah kanan bisa dilewati, pilih jalur yang terbuka, ambil permata, lalu capai bendera.",
       biome: "ruins",
+      tasks: [
+        "Biarkan if/else memilih jalur yang tidak tertutup tembok.",
+        "Setelah itu turun 1 langkah, ke kanan 4 langkah, lalu naik 2 langkah.",
+        "Ambil permata di tengah perjalanan."
+      ],
       map: [
         "#######",
         "#S#..G#",
@@ -133,6 +148,11 @@
       story: "Koridor ini panjang. Menulis perintah yang sama lima kali itu melelahkan — dan programmer yang baik itu pemalas: biarkan loop yang bekerja.",
       objective: "Gunakan perulangan agar robot menyusuri koridor, melewati permata, dan berhenti di bendera.",
       biome: "corridor",
+      tasks: [
+        "Ubah jumlah pengulangan loop menjadi 5.",
+        "Isi loop dengan satu perintah gerak ke kanan.",
+        "Jalankan dan pastikan permata terlewati."
+      ],
       map: [
         "########",
         "#S...*G#",
@@ -172,6 +192,11 @@
       story: "Riko harus melewati dua permata dengan pola gerak yang sama. Kemas pola itu jadi fungsi supaya bisa dipakai ulang.",
       objective: "Buat fungsi untuk bergerak beberapa langkah, lalu pakai fungsi itu untuk mengambil semua permata dan mencapai bendera.",
       biome: "factory",
+      tasks: [
+        "Isi fungsi maju dengan gerak ke kanan sebanyak n kali.",
+        "Panggil maju(2) tiga kali.",
+        "Total 6 langkah: dua permata terambil, lalu berhenti di bendera."
+      ],
       map: [
         "#########",
         "#S.*.*.G#",
@@ -215,6 +240,11 @@
       story: "Kode lama di lab ini rusak. Riko berjalan mundur dan berhenti terlalu cepat. Tugasmu: temukan dua bug dan perbaiki.",
       objective: "Perbaiki kode yang rusak sehingga robot mengambil permata dan sampai ke bendera.",
       biome: "night",
+      tasks: [
+        "Jalankan kode dulu dan lihat di langkah mana robot menabrak.",
+        "Perbaiki arah di loop pertama.",
+        "Ubah hitungan loop kedua menjadi 4."
+      ],
       map: [
         "#########",
         "#S..*..G#",

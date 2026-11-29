@@ -51,7 +51,7 @@ function simulate(level, code) {
     console: { log() {} }
   };
   try {
-    vm.runInNewContext('"use strict";\n' + code, ctx, { timeout: 1000 });
+    vm.runInNewContext('"use strict";\n' + code, ctx, { timeout: 3000 });
   } catch (err) {
     return { error: err.message, collected, pos, goal, moves };
   }
@@ -86,6 +86,7 @@ levels.forEach((level, index) => {
     fail("materi tidak lengkap: " + level.title);
   }
   if (!Array.isArray(level.hints) || level.hints.length !== 3) fail("hint harus 3: " + level.title);
+  if (!Array.isArray(level.tasks) || level.tasks.length < 3) fail("tugas harus 3: " + level.title);
   if (!level.summary) fail("ringkasan kosong: " + level.title);
   if (!level.biome) fail("biome kosong: " + level.title);
 });

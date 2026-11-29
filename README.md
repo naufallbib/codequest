@@ -51,7 +51,7 @@ Tujuannya belajar konsep dan sintaks dasar, bukan menjalankan kode produksi. Mat
 ## Keamanan eksekusi
 
 - Kode berjalan di **Web Worker** terpisah, tanpa akses DOM.
-- Worker dihentikan paksa setelah **2,5 detik** -> loop tak berujung tidak membekukan tab.
+- Worker dihentikan paksa setelah **4 detik** -> loop tak berujung tidak membekukan tab.
 - Batas **250 langkah** robot dan **20.000 karakter** kode.
 - Tidak ada request jaringan; tidak ada data keluar dari browser.
 - Ini sandbox untuk belajar, bukan batas keamanan untuk menjalankan kode tidak tepercaya dari internet.
